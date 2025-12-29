@@ -1,80 +1,153 @@
-# StackJack House Rules
+# StackJack
 
-This document tracks all custom house rules implemented in StackJack that deviate from standard blackjack gameplay.
+A mobile-first blackjack game with daily play mechanics, leaderboards, and custom house rules.
 
-## Active House Rules
+## Project Overview
 
-### 1. Auto-Win at 21
-**Status:** Active  
-**Implemented:** December 2024
+StackJack is a React-based blackjack game deployed on Netlify with serverless functions for the API backend. It uses Supabase for authentication (magic links) and game score storage.
 
-When a player hits exactly 21 (not a blackjack), they automatically win without needing to Stand. This provides instant gratification and keeps the game moving quickly.
+## Architecture
 
-- Triggers on any hand that reaches exactly 21 after hitting
-- Pays out 1:1 (plus original bet back = 2x total)
-- Player hand is immediately resolved and marked as won
-- Plays special sound effect: `player-21.mp3`
+```
+stackjack/
+├── client/                    # React frontend (Vite)
+│   ├── src/
+│   │   ├── components/        # React components
+│   │   ├── hooks/             # Custom hooks (useBlackjackGame, useSound, etc.)
+│   │   ├── lib/               # Utilities (blackjackEngine, gameStorage)
+│   │   └── pages/             # Route pages
+│   └── public/                # Static assets
+├── netlify/
+│   └── functions/             # Netlify serverless functions
+│       ├── lib/               # Shared utilities (jwt, supabase)
+│       ├── game/              # Game-related endpoints
+│       └── scores/            # Score-related endpoints
+├── shared/                    # Shared schemas (Drizzle/Zod)
+├── attached_assets/           # Game assets (images, sounds)
+└── tests/                     # Test files
+```
 
-### 2. Triple After Blackjack
-**Status:** Active  
-**Implemented:** October 2025
+## Technology Stack
 
-After winning with a blackjack, players unlock a special "Triple" action on their very next hand that allows them to triple their bet instead of doubling.
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS
+- **UI Components**: Radix UI (shadcn/ui), Framer Motion
+- **Backend**: Netlify Functions (serverless)
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Supabase Magic Links
+- **Styling**: Tailwind CSS with custom animations
 
-- Unlocked by winning any hand with a blackjack
-- Available for exactly one hand after the blackjack win
-- Replaces the "Double" button when available
-- Requires 2x current bet in chip stack (to place the additional 2x chips)
-- If player cannot afford the triple (insufficient chips), the regular "Double" button is shown instead
-- Bonus is consumed after any action (hit, stand, double, triple, or split)
-- Does not carry over to split hands
+## Key Files
 
-### 3. Escalating Blackjack Payouts
-**Status:** Active  
-**Implemented:** October 2025
+| File | Purpose |
+|------|---------|
+| `netlify.toml` | Netlify build and redirect configuration |
+| `client/src/hooks/useBlackjackGame.ts` | Core game state and logic |
+| `client/src/lib/blackjackEngine.ts` | Pure function game calculations |
+| `netlify/functions/scores/submit.ts` | Score submission with JWT validation |
+| `supabase-schema.sql` | Database schema for Supabase |
 
-Player blackjacks pay progressively higher amounts as they accumulate during a game session:
+## API Endpoints
 
-- **1st Blackjack:** Standard 3:2 payout (1.5x bet + original = 2.5x total)
-- **2nd Blackjack:** Standard 3:2 payout (1.5x bet + original = 2.5x total)  
-- **3rd+ Blackjacks:** Enhanced 3:1 payout (3x bet + original = 4x total)
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/health` | GET | Health check |
+| `/api/game/start` | GET | Generate game session JWT |
+| `/api/scores/submit` | POST | Submit score (requires game token + email) |
+| `/api/scores/leaderboard` | GET | Get today's + yesterday's top scores |
+| `/api/scores/claim` | POST | Claim score with Supabase auth token |
+| `/api/scores/my-scores` | GET | Get user's score history |
 
-The blackjack counter (`userBlackjacks`) tracks all player blackjack wins during the current game session and resets only when:
-- Player runs out of chips (game over)
-- Player manually resets the game
+## Environment Variables
 
-Push scenarios (both player and dealer have blackjack) do not increment the counter.
+Required for deployment:
 
-### 4. Enhanced Split Logic
-**Status:** Active  
-**Implemented:** December 2024
+| Variable | Description |
+|----------|-------------|
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Supabase anonymous key |
+| `JWT_SECRET` | Secret for game token signing |
 
-Players can split any two 10-value cards, even if the ranks don't match exactly.
+## Development Commands
 
-- Standard rule: Can split matching ranks (e.g., two 8s, two Queens)
-- Enhanced rule: Can also split mixed 10-value cards (e.g., 10 and Jack, Queen and King)
-- Makes splitting more accessible and strategic
+```bash
+npm install          # Install dependencies
+npm run dev          # Start Netlify dev server (localhost:8888)
+npm run build        # Build frontend for production
+npm run check        # TypeScript type checking
+```
 
-### 5. No Surrender
-**Status:** Active (via removal)  
-**Implemented:** December 2024
+## Daily Play Mechanics
 
-The surrender option has been completely removed from the game for streamlined gameplay.
+- Players get one score submission per email per day
+- Leaderboard resets at 10 PM CST
+- Scores must be "claimed" via email magic link to appear on leaderboard
+- Unclaimed scores show as "Unclaimed" on the leaderboard
 
-- Players cannot surrender their hand
-- Simplifies decision-making
-- Keeps game flow fast and engaging
+## Game Flow
 
-## Inactive/Removed House Rules
+1. Player starts game → Frontend requests JWT from `/api/game/start`
+2. Player plays blackjack (all logic runs client-side)
+3. Game ends → Player submits score with email + JWT to `/api/scores/submit`
+4. Server validates JWT (minimum 30s gameplay), saves score, sends magic link
+5. Player clicks magic link → Redirected to `/claim` page
+6. Player enters display name → Score is claimed and appears on leaderboard
 
-None currently.
+---
 
-## Standard Blackjack Rules Preserved
+# House Rules
 
-These standard rules remain unchanged:
+Custom rules that deviate from standard blackjack:
+
+## 1. Auto-Win at 21
+When a player hits exactly 21, they automatically win without needing to Stand.
+- Triggers on any hand reaching exactly 21 after hitting
+- Pays 1:1 (2x total return)
+- Hand resolves immediately
+
+## 2. Triple After Blackjack
+After winning with a blackjack, the next hand unlocks a "Triple" action.
+- Allows tripling bet instead of doubling
+- Available for exactly one hand after blackjack
+- Requires 2x current bet in chip stack
+- Consumed after any action
+
+## 3. Escalating Blackjack Payouts
+Blackjack payouts increase with consecutive wins:
+- **1st-2nd Blackjack**: 3:2 payout (2.5x total)
+- **3rd+ Blackjacks**: 3:1 payout (4x total)
+- Counter resets on game over or manual reset
+
+## 4. Enhanced Split Logic
+Can split any two 10-value cards regardless of rank.
+- Standard: Split matching ranks (8-8, Q-Q)
+- Enhanced: Split mixed 10-values (10-J, Q-K)
+
+## 5. No Surrender
+Surrender option is removed for streamlined gameplay.
+
+## Standard Rules Preserved
 - Dealer hits on soft 17
-- Blackjack pays 3:2 (for first two blackjacks, then 3:1 for subsequent)
 - Insurance pays 2:1
-- Double down available on any first two cards
-- Split requires matching value cards (or any 10-value cards per house rule #4)
-- Dealer peeks for blackjack when showing Ace or 10-value card
+- Double down on any first two cards
+- Dealer peeks for blackjack
+
+---
+
+# Design System
+
+## Visual Style
+- Neo-brutalist design with chunky elements
+- Warm peach/coral color palette
+- Inter font family (400-800 weights)
+- Mobile-first responsive layout
+
+## Animations
+- Card dealing (0.5s ease-out)
+- Card flipping (0.6s ease-in-out)
+- Chip stacking (0.3s ease-out)
+- Win pulse effect
+
+## Key Colors
+- Primary: Warm peach/coral
+- Background: Off-white with subtle texture
+- Accents: Bold black borders and shadows

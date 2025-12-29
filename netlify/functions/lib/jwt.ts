@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
-// JWT secret from environment or generate a secure default
+// JWT secret from environment - must be set for consistent token validation across function invocations
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
 
 // Token expiration time (1 hour)
@@ -71,14 +71,14 @@ export function verifyGameToken(token: string): GameTokenPayload | null {
  */
 export function validateGameSession(token: string, minGameDuration: number = 30): boolean {
   const payload = verifyGameToken(token);
-  
+
   if (!payload) {
     return false;
   }
 
   // Check if game was played for minimum duration
   const gameDuration = (Date.now() - payload.startTime) / 1000; // in seconds
-  
+
   if (gameDuration < minGameDuration) {
     console.log(`Game duration too short: ${gameDuration}s (minimum: ${minGameDuration}s)`);
     return false;

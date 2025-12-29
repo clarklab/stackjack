@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { generateGameToken, verifyGameToken, validateGameSession } from '../server/jwt';
+import { generateGameToken, verifyGameToken, validateGameSession } from '../netlify/functions/lib/jwt';
 
 describe('JWT Utilities', () => {
   describe('generateGameToken', () => {

@@ -1,0 +1,64 @@
+[build]
+  command = "npm run build"
+  publish = "dist/public"
+  functions = "netlify/functions"
+
+[dev]
+  targetPort = 5173
+  port = 8888
+  autoLaunch = false
+
+# API redirects - specific routes first, then catch-all
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/api/game/start"
+  to = "/.netlify/functions/game/start"
+  status = 200
+
+[[redirects]]
+  from = "/api/scores/submit"
+  to = "/.netlify/functions/scores/submit"
+  status = 200
+
+[[redirects]]
+  from = "/api/scores/leaderboard"
+  to = "/.netlify/functions/scores/leaderboard"
+  status = 200
+
+[[redirects]]
+  from = "/api/scores/claim"
+  to = "/.netlify/functions/scores/claim"
+  status = 200
+
+[[redirects]]
+  from = "/api/scores/my-scores"
+  to = "/.netlify/functions/scores/my-scores"
+  status = 200
+
+# SPA fallback - serve index.html for all non-file routes
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[functions]
+  node_bundler = "esbuild"
+  directory = "netlify/functions"
+
+# Environment variable context
+[context.production.environment]
+  NODE_ENV = "production"
+
+[context.deploy-preview.environment]
+  NODE_ENV = "development"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
